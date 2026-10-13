@@ -1,0 +1,139 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Virtual Environment
+venv/
+env/
+ENV/
+env.bak/
+venv.bak/
+.venv/
+
+# Node.js
+node_modules/
+package-lock.json
+
+# Tauri / Rust build artifacts
+src-tauri/target/
+src-tauri/gen/
+
+# Tauri output
+MiMo AI.exe
+
+# Build output (binary / debug files)
+*.exe
+*.dll
+*.pdb
+*.rlib
+*.rmeta
+
+# Audio output
+*.wav
+*.mp3
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Logs
+logs/
+*.log
+dev.log
+
+# Environment variables
+.env
+.env.*
+
+# Test files
+.pytest_cache/
+.coverage
+htmlcov/
+
+# OS
+.DS_Store
+Thumbs.db
+Desktop.ini
+._*
+
+# Rust / Tauri 构建产物
+target/
+
+# 模型与 AI 产物
+*.pt
+*.pth
+*.onnx
+*.bin
+*.safetensors
+*.gguf
+*.h5
+*.pb
+*.tflite
+*.mlmodel
+*.pkl
+*.joblib
+*.model
+models/
+checkpoints/
+pretrained/
+
+# 数据集与输出目录
+data/
+datasets/
+raw_data/
+processed_data/
+output/
+outputs/
+results/
+
+# 数据库与临时文件
+*.sqlite
+*.sqlite3
+*.db
+tmp/
+temp/
+*.tmp
+*.bak
+*.backup
+.cache/
+
+# 证书与密钥
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+secrets/
+credentials/
+
+# 包管理器与锁文件
+.pnpm-store/
+.pnpm-debug.log*
+.yarn-error.log*
+.yarn-debug.log*
+.npm/
+package-lock.json
+
+# IDE 附加
+*.code-workspace
