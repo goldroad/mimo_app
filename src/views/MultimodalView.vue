@@ -1,8 +1,16 @@
 <script setup lang="ts">
-import { ref, nextTick, watch, onMounted } from "vue";
+import { ref, computed, nextTick, watch, onMounted } from "vue";
 import { Send, Loader2, Image, RotateCcw, Upload, X, FileText, Clock, Plus, Trash2 } from "lucide-vue-next";
 import { marked } from "marked";
-import { chatCompletionStream } from "../api/client";
+import { chatCompletionStream, resolveModel } from "../api/client";
+
+const activeModel = computed(() =>
+  resolveModel("mimo-v2.6-pro", [
+    "mimo-v2.6-pro",
+    "mimo-v2.6-flash",
+    "mimo-v2.6-pro-ultraspeed",
+  ])
+);
 
 interface Message {
   id: string;
@@ -350,7 +358,7 @@ const handleKeydown = (e: KeyboardEvent) => { if (e.key === "Enter" && !e.shiftK
         <div>
           <h1 class="text-lg font-bold text-white">多模态对话</h1>
           <div class="text-xs text-gray-400 space-y-0.5">
-            <p>mimo-v2.6-pro</p>
+            <p>{{ activeModel }}</p>
             <p>图片(jpg/png/gif/webp/bmp) · 音频(wav/mp3/aac/flac)</p>
             <p>视频(mp4/avi/mov/mkv) · 文本(txt/md/json/csv/py/js...)</p>
           </div>
@@ -396,7 +404,7 @@ const handleKeydown = (e: KeyboardEvent) => { if (e.key === "Enter" && !e.shiftK
           <div class="w-20 h-20 rounded-2xl bg-gradient-to-br from-blue-500/20 to-cyan-600/20 flex items-center justify-center mb-4 animate-float">
             <Image class="w-10 h-10 text-blue-400" />
           </div>
-          <h2 class="text-xl font-bold text-white mb-2">MiMo-V2.5 全模态</h2>
+          <h2 class="text-xl font-bold text-white mb-2">MiMo-V2.6-Pro 全模态</h2>
           <p class="text-gray-400 max-w-md">支持图像、视频、音频、文本的原生理解，1M上下文。</p>
           <p class="text-gray-500 text-sm mt-3">拖拽文件到此处快速上传</p>
         </div>

@@ -1,8 +1,16 @@
 <script setup lang="ts">
-import { ref, nextTick, watch, onMounted } from "vue";
+import { ref, computed, nextTick, watch, onMounted } from "vue";
 import { Send, Loader2, Sparkles, RotateCcw, Copy, Check, Clock, Plus, Trash2, X, ChevronLeft, ChevronRight } from "lucide-vue-next";
 import { marked } from "marked";
-import { chatCompletionStream } from "../api/client";
+import { chatCompletionStream, resolveModel } from "../api/client";
+
+const activeModel = computed(() =>
+  resolveModel("mimo-v2.6-pro", [
+    "mimo-v2.6-pro",
+    "mimo-v2.6-flash",
+    "mimo-v2.6-pro-ultraspeed",
+  ])
+);
 
 // 配置marked：启用换行符解析
 marked.setOptions({ breaks: true, gfm: true });
@@ -167,7 +175,7 @@ const handleKeydown = (e: KeyboardEvent) => { if (e.key === "Enter" && !e.shiftK
         </div>
         <div>
           <h1 class="text-lg font-bold text-white">文字对话</h1>
-          <p class="text-xs text-gray-400">mimo-v2.6-pro · 连续对话已开启</p>
+          <p class="text-xs text-gray-400">{{ activeModel }} · 连续对话已开启</p>
         </div>
       </div>
       <div class="flex items-center gap-2">
@@ -193,7 +201,7 @@ const handleKeydown = (e: KeyboardEvent) => { if (e.key === "Enter" && !e.shiftK
           <div class="w-20 h-20 rounded-2xl bg-gradient-to-br from-purple-500/20 to-indigo-600/20 flex items-center justify-center mb-4 animate-float">
             <Sparkles class="w-10 h-10 text-purple-400" />
           </div>
-          <h2 class="text-xl font-bold text-white mb-2">MiMo-V2.5-Pro</h2>
+          <h2 class="text-xl font-bold text-white mb-2">MiMo-V2.6-Pro</h2>
           <p class="text-gray-400 max-w-md">旗舰推理模型，1.02T总参数/42B激活参数，1M超长上下文。支持连续对话记忆。</p>
           <div class="mt-6 grid grid-cols-2 gap-3 max-w-md">
             <button v-for="prompt in ['帮我写一个Python脚本', '解释量子计算原理', '分析这段代码的性能', '规划一个项目架构']" :key="prompt" @click="input = prompt" class="p-3 text-sm text-left text-gray-300 bg-white/5 rounded-xl hover:bg-white/10 border border-white/5 hover:border-purple-500/30 transition-all">
