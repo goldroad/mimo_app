@@ -22,7 +22,7 @@ MODELS = {
         "description": "旗舰推理模型，1.02T总参数/42B激活参数，1M超长上下文，原生全模态感知（文本/图像/视频/音频），适合长程Agent任务",
         "features": ["极致Agent性能", "全模态感知", "长程任务规划", "自主纠错", "1M上下文"],
         "context_length": "1M tokens",
-        "credit_ratio": "2x"
+        "credit_ratio": "无上下文阶梯系数"
     },
     "mimo-v2.5-asr": {
         "name": "MiMo-V2.5-ASR",
@@ -69,9 +69,49 @@ def get_model_info(model_id):
     """Get model information by ID"""
     return MODELS.get(model_id, None)
 
+def fetch_models():
+    """Fetch current model IDs from official GET /v1/models; returns None on failure."""
+    import requests
+
+    try:
+        response = requests.get(
+            f"{MIMO_BASE_URL}/models",
+            headers={"api-key": MIMO_API_KEY},
+            timeout=15,
+        )
+        response.raise_for_status()
+        ids = [
+            item.get("id")
+            for item in response.json().get("data", [])
+            if isinstance(item, dict) and item.get("id")
+        ]
+        return ids or None
+    except Exception as e:
+        print(f"[MiMo] 拉取官方模型列表失败：{e}")
+        return None
+
 def list_models():
-    """List all available models"""
-    print("\nMiMo Available Models (V2.6 text/multimodal + V2.5 audio)")
+    """List all available models (official /v1/models first, fallback to local config)"""
+    official = fetch_models() if MIMO_API_KEY else None
+    if official:
+        print("\nMiMo Official Available Models (GET /v1/models)")
+        print("=" * 60)
+        for model_id in official:
+            info = MODELS.get(model_id)
+            print(f"\nModel ID: {model_id}")
+            if info:
+                print(f"Name: {info['name']}")
+                print(f"Type: {info['type']}")
+                print(f"Description: {info['description']}")
+                print(f"Features: {', '.join(info['features'])}")
+                print(f"Context Length: {info['context_length']}")
+                print(f"Credit Ratio: {info['credit_ratio']}")
+            else:
+                print("Name: 官方新模型（本地暂无说明）")
+            print("-" * 40)
+        return
+
+    print("\nMiMo Available Models (本地内置配置，未同步官方 /v1/models)")
     print("=" * 60)
     for model_id, info in MODELS.items():
         print(f"\nModel ID: {model_id}")

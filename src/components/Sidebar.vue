@@ -11,6 +11,14 @@ import {
   ChevronRight,
   Sparkles,
 } from "lucide-vue-next";
+import { computed } from "vue";
+import { availableModels, resolveModel, isFreeModel } from "../api/client";
+
+const TEXT_CANDIDATES = [
+  "mimo-v2.6-pro",
+  "mimo-v2.6-flash",
+  "mimo-v2.6-pro-ultraspeed",
+];
 
 defineProps<{
   currentView: string;
@@ -22,14 +30,24 @@ const emit = defineEmits<{
   "toggle-collapse": [];
 }>();
 
-const menuItems = [
-  { id: "chat", label: "文字对话", icon: MessageSquare, model: "mimo-v2.6-pro", free: false },
-  { id: "multimodal", label: "多模态对话", icon: Image, model: "mimo-v2.6-pro", free: false },
-  { id: "asr", label: "音频识别", icon: Mic, model: "mimo-v2.5-asr", free: false },
-  { id: "tts", label: "文字转音频", icon: Volume2, model: "mimo-v2.5-tts", free: true },
-  { id: "voiceclone", label: "音色克隆", icon: UserCheck, model: "mimo-v2.5-tts-voiceclone", free: true },
-  { id: "voicedesign", label: "音色设计", icon: Palette, model: "mimo-v2.5-tts-voicedesign", free: true },
-];
+// 模型 ID 以官方 /v1/models 同步结果为准；未同步时回退到内置默认 ID
+const menuItems = computed(() =>
+  [
+    { id: "chat", label: "文字对话", icon: MessageSquare, model: "mimo-v2.6-pro", candidates: TEXT_CANDIDATES, free: false },
+    { id: "multimodal", label: "多模态对话", icon: Image, model: "mimo-v2.6-pro", candidates: TEXT_CANDIDATES, free: false },
+    { id: "asr", label: "音频识别", icon: Mic, model: "mimo-v2.5-asr", candidates: [] as string[], free: false },
+    { id: "tts", label: "文字转音频", icon: Volume2, model: "mimo-v2.5-tts", candidates: [] as string[], free: true },
+    { id: "voiceclone", label: "音色克隆", icon: UserCheck, model: "mimo-v2.5-tts-voiceclone", candidates: [] as string[], free: true },
+    { id: "voicedesign", label: "音色设计", icon: Palette, model: "mimo-v2.5-tts-voicedesign", candidates: [] as string[], free: true },
+  ].map((item) => {
+    const model = resolveModel(item.model, item.candidates.length ? item.candidates : [item.model]);
+    return {
+      ...item,
+      model,
+      free: availableModels.value.length > 0 ? isFreeModel(model) : item.free,
+    };
+  })
+);
 </script>
 
 <template>

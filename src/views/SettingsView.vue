@@ -1,8 +1,18 @@
 <script setup lang="ts">
-import { ref, onMounted, watch } from "vue";
-import { Save, TestTube, CheckCircle, XCircle, Loader2, ExternalLink, Heart } from "lucide-vue-next";
+import { ref, computed, onMounted, watch } from "vue";
+import { Save, TestTube, CheckCircle, XCircle, Loader2, ExternalLink, Heart, RefreshCw } from "lucide-vue-next";
 import { open } from "@tauri-apps/plugin-shell";
-import { getConfig, saveConfig, testConnection, getClientBaseUrl, type MiMoConfig } from "../api/client";
+import {
+  getConfig,
+  saveConfig,
+  testConnection,
+  fetchModels,
+  loadCachedModels,
+  availableModels,
+  modelsUpdatedAt,
+  isFreeModel,
+  type MiMoConfig,
+} from "../api/client";
 
 const config = ref<MiMoConfig>({
   baseUrl: "https://token-plan-cn.xiaomimimo.com/v1",
@@ -13,6 +23,64 @@ const config = ref<MiMoConfig>({
 const testing = ref(false);
 const testResult = ref<"success" | "error" | null>(null);
 const testError = ref("");
+const loadingModels = ref(false);
+const modelError = ref("");
+const modelsFromApi = ref(false);
+
+// 内置模型说明，仅用于展示；模型 ID 列表以官方 /v1/models 为准
+const builtinModelMeta: Record<string, { name: string; desc: string }> = {
+  "mimo-v2.6-pro": { name: "旗舰全模态", desc: "1M上下文，最强Agent" },
+  "mimo-v2.6-flash": { name: "经济全模态", desc: "高性价比，规模化调用" },
+  "mimo-v2.6-pro-ultraspeed": { name: "超高速旗舰", desc: "强实时交互场景" },
+  "mimo-v2.5-asr": { name: "语音识别", desc: "中英双语+方言" },
+  "mimo-v2.5-tts": { name: "语音合成", desc: "精品音色，限时免费" },
+  "mimo-v2.5-tts-voiceclone": { name: "音色克隆", desc: "高保真复刻，限时免费" },
+  "mimo-v2.5-tts-voicedesign": { name: "音色设计", desc: "文本描述生成，限时免费" },
+};
+
+const fallbackModels = [
+  "mimo-v2.6-pro",
+  "mimo-v2.6-flash",
+  "mimo-v2.5-asr",
+  "mimo-v2.5-tts",
+  "mimo-v2.5-tts-voiceclone",
+  "mimo-v2.5-tts-voicedesign",
+];
+
+const displayedModels = computed(() =>
+  availableModels.value.length > 0 ? availableModels.value : fallbackModels
+);
+
+const modelSourceLabel = computed(() => {
+  if (modelsFromApi.value) return "官方 API 同步";
+  if (availableModels.value.length > 0) return "本地缓存";
+  return "内置列表（未同步官方）";
+});
+
+const modelUpdatedText = computed(() => {
+  if (!modelsUpdatedAt.value) return "";
+  const d = new Date(modelsUpdatedAt.value);
+  return isNaN(d.getTime()) ? "" : `更新于 ${d.toLocaleString("zh-CN")}`;
+});
+
+const loadModels = async () => {
+  loadCachedModels();
+  if (!config.value.apiKey) {
+    modelError.value = "配置 API Key 后可同步官方模型列表";
+    return;
+  }
+  loadingModels.value = true;
+  modelError.value = "";
+  try {
+    await fetchModels();
+    modelsFromApi.value = true;
+  } catch (e: any) {
+    modelsFromApi.value = false;
+    modelError.value = `同步失败：${e?.message || String(e)}`;
+  } finally {
+    loadingModels.value = false;
+  }
+};
 
 const urlModes = [
   { value: "token-plan", label: "订阅计划 (Token Plan)", keyPrefix: "tp-", url: "https://token-plan-cn.xiaomimimo.com/v1" },
@@ -21,6 +89,7 @@ const urlModes = [
 
 onMounted(() => {
   config.value = getConfig();
+  loadModels();
 });
 
 /** Auto-switch URL mode based on API key prefix and auto-save */
@@ -35,6 +104,8 @@ const onApiKeyChange = () => {
   }
   // 自动保存配置，确保 .exe 中 localStorage 数据一致
   saveConfig(config.value);
+  modelsFromApi.value = false;
+  loadCachedModels();
 };
 
 const onModeChange = () => {
@@ -42,11 +113,14 @@ const onModeChange = () => {
   if (mode) config.value.baseUrl = mode.url;
   // 自动保存配置
   saveConfig(config.value);
+  modelsFromApi.value = false;
+  loadCachedModels();
 };
 
 const handleSave = () => {
   saveConfig(config.value);
   alert("配置已保存");
+  loadModels();
 };
 
 const openPricingLink = async () => {
@@ -80,7 +154,15 @@ const handleTest = async () => {
       testError.value = result.error || "未知错误";
       console.error("[MiMo] 测试连接失败:", result);
     }
-    if (result.success) saveConfig(config.value);
+    if (result.success) {
+      saveConfig(config.value);
+      if (result.models?.length) {
+        modelsFromApi.value = true;
+        modelError.value = "";
+      } else {
+        loadModels();
+      }
+    }
   } catch (err: any) {
     testResult.value = "error";
     testError.value = err?.message || String(err);
@@ -201,23 +283,37 @@ const handleTest = async () => {
 
         <!-- Supported Models -->
         <div class="glass rounded-2xl p-6">
-          <h2 class="text-lg font-semibold text-white mb-4">支持的模型</h2>
+          <div class="flex items-center justify-between gap-3 mb-2">
+            <h2 class="text-lg font-semibold text-white">支持的模型</h2>
+            <button
+              @click="loadModels"
+              :disabled="loadingModels"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-purple-600/20 hover:bg-purple-600/30 text-purple-300 rounded-lg text-xs transition-all border border-purple-500/20 disabled:opacity-50"
+            >
+              <RefreshCw class="w-3.5 h-3.5" :class="loadingModels ? 'animate-spin' : ''" />
+              刷新模型列表
+            </button>
+          </div>
+          <div class="text-xs text-gray-400 mb-3 flex flex-wrap items-center gap-2">
+            <span :class="modelsFromApi ? 'text-green-400' : 'text-gray-400'">{{ modelSourceLabel }}</span>
+            <span v-if="modelUpdatedText" class="text-gray-500">{{ modelUpdatedText }}</span>
+          </div>
+          <p v-if="modelError" class="text-xs text-amber-400/90 mb-3">{{ modelError }}</p>
           <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
             <div
-              v-for="model in [
-                { id: 'mimo-v2.6-pro', name: '旗舰全模态', desc: '1M上下文，最强Agent' },
-                { id: 'mimo-v2.6-flash', name: '经济全模态', desc: '高性价比，规模化调用' },
-                { id: 'mimo-v2.5-asr', name: '语音识别', desc: '中英双语+方言' },
-                { id: 'mimo-v2.5-tts', name: '语音合成', desc: '精品音色，限时免费' },
-                { id: 'mimo-v2.5-tts-voiceclone', name: '音色克隆', desc: '高保真复刻' },
-                { id: 'mimo-v2.5-tts-voicedesign', name: '音色设计', desc: '文本描述生成' },
-              ]"
-              :key="model.id"
+              v-for="modelId in displayedModels"
+              :key="modelId"
               class="p-3 bg-white/5 rounded-xl border border-white/5 hover:border-purple-500/30 transition-all"
             >
-              <div class="font-medium text-white text-sm">{{ model.name }}</div>
-              <div class="text-xs text-gray-400 mt-1">{{ model.desc }}</div>
-              <div class="text-xs text-purple-400/60 mt-1 font-mono">{{ model.id }}</div>
+              <div class="font-medium text-white text-sm flex items-center gap-1.5">
+                {{ builtinModelMeta[modelId]?.name || "可用模型" }}
+                <span
+                  v-if="isFreeModel(modelId)"
+                  class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-gradient-to-r from-green-500 to-emerald-500 text-white leading-none"
+                >限免</span>
+              </div>
+              <div class="text-xs text-gray-400 mt-1">{{ builtinModelMeta[modelId]?.desc || "来自官方 /v1/models" }}</div>
+              <div class="text-xs text-purple-400/60 mt-1 font-mono">{{ modelId }}</div>
             </div>
           </div>
         </div>

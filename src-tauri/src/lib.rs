@@ -91,7 +91,7 @@ async fn test_connection(config: ApiConfig) -> Result<bool, String> {
     );
 
     let request = ChatRequest {
-        model: "mimo-v2.5-pro".to_string(),
+        model: "mimo-v2.6-pro".to_string(),
         messages: vec![ChatMessage {
             role: "user".to_string(),
             content: serde_json::Value::String("Hello".to_string()),

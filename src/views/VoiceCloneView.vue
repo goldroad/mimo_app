@@ -58,6 +58,12 @@ const handleFileSelect = (e: Event) => {
 };
 
 const setAudioFile = (file: File) => {
+  // 官方限制 Base64 后不超过 10 MB，原始文件按 4/3 膨胀预估约 7.5 MB
+  if (file.size > 7.5 * 1024 * 1024) {
+    alert("参考音频过大：官方限制 Base64 后不超过 10MB，请缩短或压缩音频（原始文件建议 ≤7.5MB）");
+    return;
+  }
+  if (audioPreview.value) URL.revokeObjectURL(audioPreview.value);
   audioFile.value = file;
   audioPreview.value = URL.createObjectURL(file);
   resultUrl.value = "";
@@ -180,6 +186,11 @@ const generate = async () => {
       } catch (err) {
         throw new Error("音频格式转换失败，请上传 wav 或 mp3 格式文件");
       }
+    }
+
+    // 转换后（如 mp3/m4a → wav 体积可能增大）再次校验 Base64 长度
+    if (base64.length > 10 * 1024 * 1024) {
+      throw new Error("参考音频 Base64 超过 10MB 上限，请缩短或压缩音频");
     }
 
     const audioBuffer = await voiceClone(text.value, base64, format.value, actualInputFormat);
